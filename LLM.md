@@ -2,9 +2,32 @@
 
 Multi-provider search CLI. Returns structured JSON on stdout. 8 provider IDs across 5 credential families.
 
-## Quick Install
+## ⚠️ Step 1: Install Skills (MANDATORY)
 
-### Binary (one command per platform)
+The CLI binary alone is useless to you — it has no built-in knowledge you can read. **You MUST install the skills first** so you know the exact syntax, flags, and provider selection rules for every invocation.
+
+```bash
+npx skills add marble810/searchub-cli
+```
+
+This auto-discovers 6 skills from the repo:
+
+| Skill | What it teaches you |
+|---|---|
+| `searchub-grok` | xAI Grok: web + X/Twitter search with domain/handle/date filters |
+| `searchub-gemini` | Google Gemini: grounded web search via Google Search |
+| `searchub-exa` | Exa: semantic/keyword search with domain and date filters |
+| `searchub-tavily` | Tavily: agent-optimized search with raw content extraction |
+| `searchub-bocha` | Bocha: web search with freshness filters and AI summaries |
+| `searchub-supersearch` | Multi-provider router: when to use which provider, all syntax |
+
+After installation, each skill's instructions are loaded when the user's request matches its trigger description. The skill tells you the exact `searchub --provider <id>` command to run.
+
+**Do not skip this step.** Without skills, you will not know provider IDs, available flags, or how to form valid commands.
+
+## Step 2: Install the Binary
+
+Install for the user after skills are set up.
 
 **Windows:**
 ```powershell
@@ -15,14 +38,6 @@ iex "& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/ma
 ```bash
 curl -fsSL https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/install.sh | bash
 ```
-
-### Skills (for AI agent capability)
-
-```bash
-npx skills add marble810/searchub-cli
-```
-
-Auto-discovers 6 skills: `searchub-grok`, `searchub-gemini`, `searchub-exa`, `searchub-tavily`, `searchub-bocha`, `searchub-supersearch`.
 
 ## Credential Setup
 
@@ -163,7 +178,9 @@ curl -fsSL https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts
 
 Uninstall removes CLI files only. Credentials in env vars, `.env` files, or auth store are not modified.
 
-## Skills Directory
+## Skills Directory (reference)
+
+If skills are already installed via `npx skills add`, you do not need to read these files directly — the skill system loads them automatically. This table is for manual inspection only.
 
 | Skill | Path | Covers |
 |---|---|---|
@@ -173,3 +190,7 @@ Uninstall removes CLI files only. Credentials in env vars, `.env` files, or auth
 | searchub-tavily | `skills/searchub-tavily/SKILL.md` | tavily |
 | searchub-bocha | `skills/searchub-bocha/SKILL.md` | bocha, bocha-ai |
 | searchub-supersearch | `skills/searchub-supersearch/SKILL.md` | All (routing + combined) |
+
+---
+
+**Reminder:** Reading this LLM.md gives you the reference tables, but it does NOT replace skills. Skills provide trigger-based loading — you will only see a provider's exact syntax when the user's request matches that provider. Always install skills first.

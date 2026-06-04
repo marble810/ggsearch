@@ -2,7 +2,7 @@
 
 > Multi-provider search CLI for AI agents and shell pipelines.
 
-**🤖 If you are an AI Agent, read [LLM.md](LLM.md) for structured installation and usage instructions.**
+**🤖 If you are an AI Agent, read [LLM.md](LLM.md) first. It contains mandatory skill installation instructions you must follow before using this tool.**
 
 ---
 
