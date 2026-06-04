@@ -159,8 +159,6 @@ add_to_path() {
         return 0
     fi
 
-    backup_profile "$profile_path"
-
     cat >> "$profile_path" <<-EOF
 
 # searchub PATH begin
@@ -288,6 +286,22 @@ if [[ -z "$VERSION" ]]; then
     echo "Latest release: ${VERSION}"
 else
     echo "Requested version: ${VERSION}"
+fi
+
+# ---------------------------------------------------------------------------
+# Version check — skip if already installed
+# ---------------------------------------------------------------------------
+if [[ -f "${INSTALL_DIR}/searchub" ]]; then
+    INSTALLED_OUTPUT="$("${INSTALL_DIR}/searchub" --version 2>/dev/null)"
+    # Only trust output that matches "searchub <version>" (old binaries lack --version)
+    if [[ "$INSTALLED_OUTPUT" == "searchub "* ]]; then
+        INSTALLED_TAG="${INSTALLED_OUTPUT#searchub }"
+        if [[ "$INSTALLED_TAG" == "$VERSION" ]]; then
+            echo "searchub ${VERSION} is already installed. Nothing to do."
+            exit 0
+        fi
+        echo "Upgrading searchub ${INSTALLED_TAG} → ${VERSION}..."
+    fi
 fi
 
 # ---------------------------------------------------------------------------

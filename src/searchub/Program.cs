@@ -16,7 +16,13 @@ catch (CommandException ex)
 
 static async Task MainInner(string[] args, TextWriter stderr)
 {
-    // Dispatch to discovery entrypoints before search flow
+    // Dispatch to meta entrypoints before search flow
+    if (args.Length > 0 && args[0] is "--version" or "-V")
+    {
+        Console.Out.WriteLine($"searchub {VersionInfo.Version}");
+        return;
+    }
+
     if (args.Length > 0 && args[0] is "help" or "--help" or "-h")
     {
         DiscoveryCommand.HandleHelp(args[1..], stderr);

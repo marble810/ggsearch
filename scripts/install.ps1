@@ -229,6 +229,24 @@ if (-not $InstallDir) {
 }
 Write-Host "Install target: $InstallDir" -ForegroundColor Green
 
+# 2b. Version check — skip if same version already installed
+$binaryPath = Join-Path $InstallDir "searchub.exe"
+if (Test-Path -LiteralPath $binaryPath) {
+    try {
+        $installedOutput = & $binaryPath --version 2>&1
+        # Only trust output matching "searchub <version>" (old binaries lack --version)
+        if ($installedOutput -match '^searchub\s+([\d.]+)') {
+            $installedVersion = $Matches[1]
+            if ($installedVersion -eq $Version) {
+                Write-Host "searchub $Version is already installed. Nothing to do." -ForegroundColor Green
+                exit 0
+            }
+            Write-Host "Upgrading searchub $installedVersion → $Version..." -ForegroundColor Yellow
+        }
+    }
+    catch { }
+}
+
 # 3. Detect platform
 $Rid = Get-PlatformRid
 Write-Host "Platform RID: $Rid" -ForegroundColor Green

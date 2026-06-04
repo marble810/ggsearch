@@ -7,6 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
+    <!-- Version (embedded at compile time, safe for Native AOT) -->
+    <Version>1.0.0</Version>
+
     <!-- Native AOT -->
     <PublishAot>true</PublishAot>
     <StripSymbols>true</StripSymbols>
@@ -21,7 +24,5 @@
   <ItemGroup>
     <InternalsVisibleTo Include="searchub.Tests" />
   </ItemGroup>
-
-
 
 </Project>
