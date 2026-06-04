@@ -1,4 +1,6 @@
 #!/usr/bin/env pwsh
+# ⚠️ PowerShell 7 (pwsh) or later is required — this script uses Join-Path
+# with -AdditionalChildPath which is unavailable in Windows PowerShell 5.1.
 <#
 .SYNOPSIS
     Install or upgrade searchub from GitHub Release assets into a
@@ -225,7 +227,7 @@ else {
 
 # 2. Resolve install directory
 if (-not $InstallDir) {
-    $InstallDir = Join-Path $env:LOCALAPPDATA "searchub" "bin"
+    $InstallDir = Join-Path (Join-Path $env:LOCALAPPDATA "searchub") "bin"
 }
 Write-Host "Install target: $InstallDir" -ForegroundColor Green
 

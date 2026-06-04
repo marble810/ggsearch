@@ -29,9 +29,9 @@ After installation, each skill's instructions are loaded when the user's request
 
 Install for the user after skills are set up.
 
-**Windows:**
+**Windows (PowerShell 7+ required):**
 ```powershell
-iex "& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/install.ps1) }"
+pwsh -c "iex '& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/install.ps1) }'"
 ```
 
 **Linux / macOS:**
@@ -158,11 +158,11 @@ searchub describe              # machine-readable JSON contract (all commands, f
 ## Uninstall
 
 ```powershell
-# Windows
-iex "& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/uninstall.ps1) }"
+# Windows (PowerShell 7+ required)
+pwsh -c "iex '& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/uninstall.ps1) }'"
 
 # Custom dir
-iex "& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/uninstall.ps1) }" -InstallDir D:\tools\searchub
+pwsh -c "iex '& { $(iwr -useb https://raw.githubusercontent.com/marble810/searchub-cli/main/scripts/uninstall.ps1) }'" -InstallDir D:\tools\searchub
 ```
 
 ```bash
