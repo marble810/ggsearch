@@ -16,3 +16,6 @@ Thumbs.db
 artifacts/
 docs/
 openspec/
+PLAN.md
+TEST_RESULTS.md
+publish/

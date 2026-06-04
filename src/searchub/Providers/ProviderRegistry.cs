@@ -38,6 +38,15 @@ public static class ProviderRegistry
             return provider;
         }
 
+        // Check if the provider exists but is disabled (e.g. bocha-ai opt-in)
+        var allMatch = AllProviders.FirstOrDefault(candidate =>
+            string.Equals(candidate.Descriptor.Id, providerId, StringComparison.OrdinalIgnoreCase));
+        if (allMatch is not null)
+        {
+            throw new CommandException(
+                $"provider '{providerId}' is not enabled. Set 'enabled: true' in config.json to use it.");
+        }
+
         var supportedProviders = string.Join(", ", ActiveProviders.Select(candidate => candidate.Descriptor.Id));
         throw new CommandException($"unknown provider '{providerId}'. Supported providers: {supportedProviders}");
     }

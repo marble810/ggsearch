@@ -30,6 +30,13 @@ public static class AuthCommand
     private static CredentialProviderDescriptor ResolveProvider(string[] args)
     {
         var providerId = CliLogic.ParseProvider(args);
+        // Normalize aliases to canonical credential IDs
+        providerId = providerId switch
+        {
+            "grok-web" or "grok-x" => "grok",
+            "bocha-ai" => "bocha",
+            _ => providerId
+        };
         return CredentialProviderRegistry.Resolve(providerId);
     }
 
