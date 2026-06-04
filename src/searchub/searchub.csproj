@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
 
     <!-- Version (embedded at compile time, safe for Native AOT) -->
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
 
     <!-- Native AOT -->
     <PublishAot>true</PublishAot>

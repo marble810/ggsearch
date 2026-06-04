@@ -2,7 +2,7 @@
 
 All notable changes to searchub will be documented in this file.
 
-## [1.0.1] - 2026-06-04
+## [1.0.2] - 2026-06-04
 
 ### Fixed
 - **Auth alias mapping**: `searchub auth status --provider grok-web` and `--provider grok-x` no longer report "unknown provider". Auth subcommands now normalize `grok-web`/`grok-x` → `grok` and `bocha-ai` → `bocha` to their canonical credential providers. ([#B1](PLAN.md#-b1--auth-命令别名映射高优先))
@@ -23,5 +23,5 @@ All notable changes to searchub will be documented in this file.
 - Discovery commands: `help`, `describe`
 - Platform support: win-x64, linux-x64, osx-arm64, osx-x64
 
-[1.0.1]: https://github.com/user/searchub-cli/compare/v1.0.0...v1.0.1
+[1.0.2]: https://github.com/user/searchub-cli/compare/v1.0.1...v1.0.2
 [1.0.0]: https://github.com/user/searchub-cli/releases/tag/v1.0.0
