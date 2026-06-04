@@ -274,7 +274,7 @@ public class ReleaseSmokeTests
     {
         var content = File.ReadAllText(ResolveRepoFile("start-local-test-session.ps1"));
 
-        Assert.Contains("GGSEARCH_LOCAL_INSTALL_DIR", content);
+        Assert.Contains("SEARCHUB_LOCAL_INSTALL_DIR", content);
         Assert.Contains("searchub is now available in this PowerShell session", content);
     }
 

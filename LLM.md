@@ -126,9 +126,6 @@ searchub --provider bocha --freshness oneWeek "latest tech"
 
 # Bocha AI — AI-powered answer
 searchub --provider bocha-ai --enable-summary "explain quantum computing"
-
-# stdin input (arg or stdin, not both)
-printf "my query" | searchub --provider gemini
 ```
 
 ## Output Contract

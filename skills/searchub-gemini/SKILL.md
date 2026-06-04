@@ -21,7 +21,6 @@ If not configured, instruct user to run `searchub auth login --provider gemini` 
 searchub --provider gemini "latest AI news"
 searchub --provider gemini "what happened today in tech"
 searchub --provider gemini --model gemini-3-flash-preview "quantum computing explained"
-printf "query via pipe" | searchub --provider gemini
 ```
 
 ## Flags

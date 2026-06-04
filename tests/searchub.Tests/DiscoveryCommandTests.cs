@@ -223,7 +223,7 @@ public class DiscoveryCommandTests
         var searchCmd = doc.Commands.Find(c => c.Name == "search")!;
 
         Assert.NotNull(searchCmd.QueryRules);
-        Assert.Contains(searchCmd.QueryRules, r => r.Contains("stdin"));
+        Assert.Contains(searchCmd.QueryRules, r => r.Contains("positional argument"));
     }
 
     [Fact]

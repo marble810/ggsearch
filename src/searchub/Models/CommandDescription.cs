@@ -196,8 +196,7 @@ public static class CommandRegistry
                     ],
                     QueryRules =
                     [
-                        "Provide the query as a positional argument or via stdin, not both",
-                        "If both are provided, the CLI exits with a configuration error"
+                        "Provide the query as a positional argument"
                     ],
                     CredentialPrerequisites = credentialKeys,
                     OutputMode = "One JSON document on stdout with fields: provider, tool, model, answer, citations, id; waiting messages and errors are written to stderr",
@@ -304,7 +303,7 @@ USAGE
 SEARCH
     --provider <id>              Required. Select a provider ({{providerIds}}).
     --model <name>               Optional. Uses the selected provider default.
-  <query>                      Search query (positional arg or stdin, not both)
+  <query>                      Search query (positional argument)
 
   Provider-specific flags are also accepted. Run:
     searchub help search --provider <id>
@@ -361,8 +360,7 @@ COMMON FLAGS
   to see flags for a specific provider.
 
 QUERY RULES
-  Provide the query as a positional argument or via stdin, not both.
-  If both are provided, the CLI exits with a configuration error.
+  Provide the query as a positional argument.
 
 PROVIDER/TOOL COMPATIBILITY
 {{providerCompatibility}}
@@ -405,7 +403,7 @@ PROVIDER-SPECIFIC FLAGS
 GLOBAL FLAGS
   --provider <id>              Required. Select a provider.
   --model <name>               Optional. Model override.
-  <query>                      Search query (positional or stdin, not both)
+  <query>                      Search query (positional argument)
 
 CREDENTIAL
   {{desc.CredentialKey}}

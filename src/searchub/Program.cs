@@ -1,5 +1,4 @@
 using Searchub;
-using Searchub.Configuration;
 using Searchub.Models;
 using Searchub.Providers;
 
@@ -52,22 +51,9 @@ static async Task MainInner(string[] args, TextWriter stderr)
 static string ReadQuery(string[] args)
 {
     var positional = CliLogic.GetPositionalArgs(args);
-    bool hasStdin = StdinDetector.HasStdinInput;
-    bool hasPositional = positional.Length > 0;
 
-    if (hasPositional && hasStdin)
-        throw new CommandException("provide the query as a positional argument OR via stdin, not both");
+    if (positional.Length == 0)
+        throw new CommandException("provide a search query as a positional argument");
 
-    if (hasPositional)
-        return string.Join(" ", positional);
-
-    if (hasStdin)
-    {
-        var input = Console.In.ReadToEnd();
-        if (string.IsNullOrWhiteSpace(input))
-            throw new CommandException("stdin was empty; provide a query string");
-        return input.Trim();
-    }
-
-    throw new CommandException("provide a search query as a positional argument or via stdin");
+    return string.Join(" ", positional);
 }
