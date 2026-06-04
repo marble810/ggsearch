@@ -33,7 +33,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Publish (Native AOT)
-        run: dotnet publish src/grok-search-cli/grok-search-cli.csproj
+        run: dotnet publish src/searchub/searchub.csproj
           --configuration Release --runtime ${{ matrix.rid }} --self-contained
           -p:PublishAot=true -p:StripSymbols=true -p:DebugType=None
           -o publish/${{ matrix.rid }}
@@ -42,35 +42,35 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           cd "publish/${{ matrix.rid }}"
-          tar czf "${{ github.workspace }}/grok-search-cli_${{ github.ref_name }}_${{ matrix.rid }}.tar.gz" \
-            grok-search-cli
+          tar czf "${{ github.workspace }}/searchub_${{ github.ref_name }}_${{ matrix.rid }}.tar.gz" \
+            searchub
 
       - name: Package archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Compress-Archive -Path "publish/${{ matrix.rid }}/grok-search-cli.exe" `
-            -DestinationPath "${{ github.workspace }}/grok-search-cli_${{ github.ref_name }}_${{ matrix.rid }}.zip"
+          Compress-Archive -Path "publish/${{ matrix.rid }}/searchub.exe" `
+            -DestinationPath "${{ github.workspace }}/searchub_${{ github.ref_name }}_${{ matrix.rid }}.zip"
 
       - name: Checksum (Unix)
         if: runner.os != 'Windows'
         run: |
-          sha256sum "${{ github.workspace }}/grok-search-cli_${{ github.ref_name }}_${{ matrix.rid }}.tar.gz" > "${{ github.workspace }}/grok-search-cli_${{ github.ref_name }}_${{ matrix.rid }}.sha256"
+          sha256sum "${{ github.workspace }}/searchub_${{ github.ref_name }}_${{ matrix.rid }}.tar.gz" > "${{ github.workspace }}/searchub_${{ github.ref_name }}_${{ matrix.rid }}.sha256"
 
       - name: Checksum (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $archiveName = "grok-search-cli_${{ github.ref_name }}_${{ matrix.rid }}.zip"
+          $archiveName = "searchub_${{ github.ref_name }}_${{ matrix.rid }}.zip"
           $hash = (Get-FileHash "${{ github.workspace }}/$archiveName" -Algorithm SHA256).Hash.ToLower()
           "$hash  $archiveName" | Out-File -Encoding ASCII `
-            "${{ github.workspace }}/grok-search-cli_${{ github.ref_name }}_${{ matrix.rid }}.sha256"
+            "${{ github.workspace }}/searchub_${{ github.ref_name }}_${{ matrix.rid }}.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
           name: assets-${{ matrix.rid }}
           path: |
-            grok-search-cli_${{ github.ref_name }}_*
+            searchub_${{ github.ref_name }}_*
           retention-days: 1
 
   release:
@@ -89,12 +89,12 @@ jobs:
       - name: Generate combined checksums
         run: |
           VERSION="${{ github.ref_name }}"
-          cat grok-search-cli_${VERSION}_*.sha256 > checksums_${VERSION}.txt
+          cat searchub_${VERSION}_*.sha256 > checksums_${VERSION}.txt
           echo "Combined checksums:"
           cat checksums_${VERSION}.txt
 
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            grok-search-cli_${{ github.ref_name }}_*
+            searchub_${{ github.ref_name }}_*
             checksums_${{ github.ref_name }}.txt

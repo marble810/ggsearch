@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
 #
-# uninstall.sh — Remove a user-scoped grok-search-cli installation.
+# uninstall.sh — Remove a user-scoped searchub installation.
 #
 # Usage:
 #   ./uninstall.sh               # default user-scoped install directory
 #   ./uninstall.sh --dir ~/bin   # custom install directory
 #
-# The script removes only installer-managed CLI files. It does not edit shell
-# profiles, PATH entries, or credential configuration outside the install
-# directory.
+# The script removes only installer-managed CLI files. It does not modify
+# credential configuration via XAI_API_KEY, .env files, or auth-managed storage.
 #
 
 set -euo pipefail
 
-# ---------------------------------------------------------------------------
-# Shell detection and PATH management
-# ---------------------------------------------------------------------------
+INSTALL_DIR=""
 
 detect_shell() {
     local shell_name=""
@@ -50,7 +47,8 @@ get_profile_path() {
 
 backup_profile() {
     local profile_path="$1"
-    local backup_path="${profile_path}.grok-search-cli-backup-$(date +%Y%m%d%H%M%S)"
+    local backup_path="${profile_path}.searchub-backup-$(date +%Y%m%d%H%M%S)"
+
     if [[ -f "$profile_path" ]]; then
         cp "$profile_path" "$backup_path"
         echo "Backup created: ${backup_path}"
@@ -61,125 +59,34 @@ remove_from_path() {
     local install_dir="$1"
     local shell_name
     local profile_path
-    local removed=0
 
     shell_name="$(detect_shell)"
     profile_path="$(get_profile_path "$shell_name")"
 
-    # Remove sentinel-wrapped block from profile if present
-    if [[ -f "$profile_path" ]] && grep -q "^# grok-search-cli PATH begin" "$profile_path" 2>/dev/null; then
+    if [[ -f "$profile_path" ]] && grep -q "^# searchub PATH begin" "$profile_path" 2>/dev/null; then
         backup_profile "$profile_path"
 
-        # Delete from '# grok-search-cli PATH begin' through '# grok-search-cli PATH end' inclusive
-        # macOS BSD sed requires a backup extension arg; Linux GNU sed does not
         if [[ "$(uname -s)" == "Darwin" ]]; then
-            sed -i '' '/^# grok-search-cli PATH begin/,/^# grok-search-cli PATH end/d' "$profile_path"
+            sed -i '' '/^# searchub PATH begin/,/^# searchub PATH end/d' "$profile_path"
         else
-            sed -i '/^# grok-search-cli PATH begin/,/^# grok-search-cli PATH end/d' "$profile_path"
+            sed -i '/^# searchub PATH begin/,/^# searchub PATH end/d' "$profile_path"
         fi
 
-        # Clean up blank lines left by removal
         if command -v perl >/dev/null 2>&1; then
             perl -i -0 -pe 's/\n{3,}/\n\n/g' "$profile_path" 2>/dev/null || true
         fi
 
-        echo "Removed grok-search-cli PATH entry from ${profile_path}."
-        removed=1
+        echo "Removed searchub PATH entry from ${profile_path}."
     fi
 
-    # Check for residual manual entries in runtime PATH
     case ":${PATH}:" in
         *":${install_dir}:"*)
-            echo "NOTE: The install directory '${install_dir}' is still in your current PATH." >&2
-            echo "      It may be set in a shell profile that was not managed by the installer." >&2
-            echo "      Remove it manually if no longer needed." >&2
+            echo "NOTE: The install directory may still be present in your PATH or shell profile."
+            ;;
+        *)
+            echo "No current PATH entry was detected for the install directory."
             ;;
     esac
-
-    if [[ $removed -eq 0 ]]; then
-        echo "No managed grok-search-cli PATH entry was present to remove."
-    fi
-}
-
-# ---------------------------------------------------------------------------
-# Interactive credential cleanup
-# ---------------------------------------------------------------------------
-
-get_credential_store_path() {
-    if [[ -n "${XDG_CONFIG_HOME:-}" ]]; then
-        echo "${XDG_CONFIG_HOME}/grok-search-cli/credentials.env"
-    else
-        echo "${HOME}/.config/grok-search-cli/credentials.env"
-    fi
-}
-
-interactive_credential_cleanup() {
-    local cred_files=()
-    local cred_store
-    local response
-
-    cred_store="$(get_credential_store_path)"
-
-    # Check managed credential store
-    if [[ -f "$cred_store" ]]; then
-        cred_files+=("managed:${cred_store}")
-    fi
-
-    # Check $HOME/.env for XAI_API_KEY
-    if [[ -f "${HOME}/.env" ]] && grep -q "XAI_API_KEY" "${HOME}/.env" 2>/dev/null; then
-        cred_files+=("home:${HOME}/.env")
-    fi
-
-    # Check current directory .env for XAI_API_KEY
-    if [[ -f ".env" ]] && grep -q "XAI_API_KEY" ".env" 2>/dev/null; then
-        cred_files+=("cwd:$(pwd)/.env")
-    fi
-
-    if [[ ${#cred_files[@]} -eq 0 ]]; then
-        echo "No API key files (.env or credential store) were found."
-        return 0
-    fi
-
-    echo ""
-    echo "=== Credential Cleanup ==="
-
-    for entry in "${cred_files[@]}"; do
-        local entry_type="${entry%%:*}"
-        local entry_path="${entry#*:}"
-
-        case "$entry_type" in
-            managed)
-                echo ""
-                echo "Managed credential store detected: ${entry_path}"
-                printf "Clear managed credentials (equivalent to 'grok-search-cli auth logout')? [y/N] "
-                if read -r response; then
-                    if [[ "$response" =~ ^[Yy] ]]; then
-                        rm -f "$entry_path"
-                        echo "Managed credential store cleared."
-                    else
-                        echo "Skipped. Clear manually with: grok-search-cli auth logout"
-                    fi
-                fi
-                ;;
-            home|cwd)
-                echo ""
-                echo "API key file detected: ${entry_path}"
-                printf "Delete this file? [y/N] "
-                if read -r response; then
-                    if [[ "$response" =~ ^[Yy] ]]; then
-                        rm -f "$entry_path"
-                        echo "Deleted: ${entry_path}"
-                    else
-                        echo "Skipped."
-                    fi
-                fi
-                ;;
-        esac
-    done
-
-    echo ""
-    echo "Note: XAI_API_KEY environment variable (if set) is managed outside this script."
-    echo "      To unset it, remove it from your shell profile or terminal configuration."
 }
 
 while [[ $# -gt 0 ]]; do
@@ -192,7 +99,7 @@ while [[ $# -gt 0 ]]; do
             echo "Usage: $0 [--dir <path>]"
             echo ""
             echo "  --dir <path>      Installation directory."
-            echo "                    Default: \$HOME/.grok-search-cli/bin"
+            echo "                    Default: \$HOME/.searchub/bin"
             exit 0
             ;;
         *)
@@ -204,17 +111,17 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$INSTALL_DIR" ]]; then
-    INSTALL_DIR="${HOME}/.grok-search-cli/bin"
+    INSTALL_DIR="${HOME}/.searchub/bin"
 fi
 
 MANAGED_PATHS=(
-    "${INSTALL_DIR}/grok-search-cli"
+    "${INSTALL_DIR}/searchub"
 )
 
 REMOVED_PATHS=()
 REMOVED_DIRECTORY=0
 
-echo "=== grok-search-cli Uninstaller ==="
+echo "=== searchub Uninstaller ==="
 echo ""
 echo "Install target: ${INSTALL_DIR}"
 
@@ -234,12 +141,12 @@ fi
 
 echo ""
 if [[ ${#REMOVED_PATHS[@]} -gt 0 ]]; then
-    echo "Removed managed grok-search-cli files:"
+    echo "Removed managed searchub files:"
     for removed_path in "${REMOVED_PATHS[@]}"; do
         echo "  ${removed_path}"
     done
 else
-    echo "No managed grok-search-cli files were present to remove."
+    echo "No managed searchub files were present to remove."
 fi
 
 if [[ $REMOVED_DIRECTORY -eq 1 ]]; then
@@ -250,7 +157,6 @@ fi
 
 echo ""
 remove_from_path "$INSTALL_DIR"
-
-interactive_credential_cleanup
+echo "Credential configuration via XAI_API_KEY, .env files, or auth-managed storage was not modified."
 echo ""
 echo "Uninstall complete!"

@@ -2,6 +2,9 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
 VERSION=""
 RUNTIME_ID=""
 OUTPUT_DIR=""
@@ -75,13 +78,13 @@ if [[ -z "$RUNTIME_ID" ]]; then
 fi
 
 if [[ -z "$OUTPUT_DIR" ]]; then
-    OUTPUT_DIR="$(pwd)/artifacts/local-release"
+    OUTPUT_DIR="${REPO_ROOT}/artifacts/local-release"
 fi
 
-PROJECT_PATH="src/grok-search-cli/grok-search-cli.csproj"
-PUBLISH_DIR="$(mktemp -d /tmp/grok-search-cli-local-package.XXXXXX)"
-ARCHIVE_NAME="grok-search-cli_${VERSION}_${RUNTIME_ID}.tar.gz"
-CHECKSUM_NAME="grok-search-cli_${VERSION}_${RUNTIME_ID}.sha256"
+PROJECT_PATH="${REPO_ROOT}/src/searchub/searchub.csproj"
+PUBLISH_DIR="$(mktemp -d /tmp/searchub-local-package.XXXXXX)"
+ARCHIVE_NAME="searchub_${VERSION}_${RUNTIME_ID}.tar.gz"
+CHECKSUM_NAME="searchub_${VERSION}_${RUNTIME_ID}.sha256"
 COMBINED_CHECKSUM_NAME="checksums_${VERSION}.txt"
 
 cleanup() {
@@ -91,7 +94,7 @@ trap cleanup EXIT
 
 mkdir -p "$OUTPUT_DIR"
 
-echo "Publishing grok-search-cli for ${RUNTIME_ID} ..."
+echo "Publishing searchub for ${RUNTIME_ID} ..."
 dotnet publish "$PROJECT_PATH" \
     --configuration Release \
     --runtime "$RUNTIME_ID" \
@@ -101,12 +104,12 @@ dotnet publish "$PROJECT_PATH" \
     -p:DebugType=None \
     -o "$PUBLISH_DIR"
 
-if [[ ! -f "$PUBLISH_DIR/grok-search-cli" ]]; then
+if [[ ! -f "$PUBLISH_DIR/searchub" ]]; then
     echo "error: published binary not found in $PUBLISH_DIR" >&2
     exit 1
 fi
 
-tar czf "$OUTPUT_DIR/$ARCHIVE_NAME" -C "$PUBLISH_DIR" grok-search-cli
+tar czf "$OUTPUT_DIR/$ARCHIVE_NAME" -C "$PUBLISH_DIR" searchub
 sha256sum "$OUTPUT_DIR/$ARCHIVE_NAME" > "$OUTPUT_DIR/$CHECKSUM_NAME"
 cp "$OUTPUT_DIR/$CHECKSUM_NAME" "$OUTPUT_DIR/$COMBINED_CHECKSUM_NAME"
 

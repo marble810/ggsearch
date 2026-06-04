@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+config.json
+!config.example.json
 bin/
 obj/
 TestResults/
@@ -9,7 +11,8 @@ TestResults/
 .claude/
 *.user
 *.suo
-*.DS_Store
+**/.DS_Store
 Thumbs.db
 artifacts/
 docs/
+openspec/

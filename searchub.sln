@@ -1,0 +1,38 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{D6C6A919-E84C-4D06-B4BA-C20D2D73F710}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "searchub", "src\searchub\searchub.csproj", "{7A838FA1-4688-C912-E57D-A38B93385B8E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "searchub.Tests", "tests\searchub.Tests\searchub.Tests.csproj", "{E694E953-9A4C-4C58-B0AC-87B5D1CB74A9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7A838FA1-4688-C912-E57D-A38B93385B8E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7A838FA1-4688-C912-E57D-A38B93385B8E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7A838FA1-4688-C912-E57D-A38B93385B8E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7A838FA1-4688-C912-E57D-A38B93385B8E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E694E953-9A4C-4C58-B0AC-87B5D1CB74A9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E694E953-9A4C-4C58-B0AC-87B5D1CB74A9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E694E953-9A4C-4C58-B0AC-87B5D1CB74A9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E694E953-9A4C-4C58-B0AC-87B5D1CB74A9}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{7A838FA1-4688-C912-E57D-A38B93385B8E} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{E694E953-9A4C-4C58-B0AC-87B5D1CB74A9} = {D6C6A919-E84C-4D06-B4BA-C20D2D73F710}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3170ECEC-2DC3-4BE4-8710-71A8D4A11875}
+	</GlobalSection>
+EndGlobal

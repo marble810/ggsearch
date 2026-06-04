@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh — Install or upgrade grok-search-cli from GitHub Release assets
+# install.sh — Install or upgrade searchub from GitHub Release assets
 #               into a user-scoped location.
 #
 # Usage:
@@ -11,7 +11,7 @@
 #
 # No credentials or secrets are collected during installation.
 # After installation, set up credentials via:
-#   grok-search-cli auth login
+#   searchub auth login
 #
 
 set -euo pipefail
@@ -137,7 +137,7 @@ get_profile_path() {
 
 backup_profile() {
     local profile_path="$1"
-    local backup_path="${profile_path}.grok-search-cli-backup-$(date +%Y%m%d%H%M%S)"
+    local backup_path="${profile_path}.searchub-backup-$(date +%Y%m%d%H%M%S)"
 
     if [[ -f "$profile_path" ]]; then
         cp "$profile_path" "$backup_path"
@@ -154,7 +154,7 @@ add_to_path() {
     profile_path="$(get_profile_path "$shell_name")"
 
     # Check if the sentinel block already exists
-    if [[ -f "$profile_path" ]] && grep -q "^# grok-search-cli PATH begin" "$profile_path" 2>/dev/null; then
+    if [[ -f "$profile_path" ]] && grep -q "^# searchub PATH begin" "$profile_path" 2>/dev/null; then
         echo "PATH entry already configured in ${profile_path}."
         return 0
     fi
@@ -163,21 +163,21 @@ add_to_path() {
 
     cat >> "$profile_path" <<-EOF
 
-# grok-search-cli PATH begin
+# searchub PATH begin
 if [[ ":\$PATH:" != *:"${install_dir}":* ]]; then
     export PATH="${install_dir}:\$PATH"
 fi
-# grok-search-cli PATH end
+# searchub PATH end
 EOF
 
-    echo "Added grok-search-cli to PATH in ${profile_path}."
+    echo "Added searchub to PATH in ${profile_path}."
     echo "Restart your terminal or run 'source ${profile_path}' to apply."
 }
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-REPO="marble810/grok-search-cli"
+REPO="marble810/searchub-cli"
 VERSION=""
 INSTALL_DIR=""
 ASSET_DIR=""
@@ -205,7 +205,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --version <tag>   Install a specific release (e.g., v1.0.0)."
             echo "                    Defaults to the latest stable release."
             echo "  --dir <path>      Installation directory."
-            echo "                    Default: \$HOME/.grok-search-cli/bin"
+            echo "                    Default: \$HOME/.searchub/bin"
             echo "  --asset-dir <path>"
             echo "                    Local directory with release-like archive and checksum files."
             echo "                    Requires --version and skips GitHub downloads."
@@ -246,9 +246,8 @@ detect_rid() {
 
     # Only publish osx-x64 and osx-arm64; linux-x64; map arm64 Linux to x64 for now
     if [[ "$os" == "linux" && "$arch" == "arm64" ]]; then
-        # The project targets linux-x64 in v1; arm64 Linux is not yet packaged.
-        # Fall back to x64 and let the user know the binary may not run.
-        echo "warning: linux-arm64 is not a supported release target in v1;" >&2
+        # linux-arm64 is not yet a published build target; fall back to x64.
+        echo "warning: linux-arm64 is not yet a supported build target;" >&2
         echo "warning: falling back to linux-x64 — the binary may not run on this host." >&2
         arch="x64"
     fi
@@ -263,7 +262,7 @@ echo "Platform RID: ${RID}"
 # Resolve installation directory
 # ---------------------------------------------------------------------------
 if [[ -z "$INSTALL_DIR" ]]; then
-    INSTALL_DIR="${HOME}/.grok-search-cli/bin"
+    INSTALL_DIR="${HOME}/.searchub/bin"
 fi
 mkdir -p "$INSTALL_DIR"
 
@@ -294,8 +293,8 @@ fi
 # ---------------------------------------------------------------------------
 # Build download URLs
 # ---------------------------------------------------------------------------
-ARCHIVE_NAME="grok-search-cli_${VERSION}_${RID}.tar.gz"
-CHECKSUM_NAME="grok-search-cli_${VERSION}_${RID}.sha256"
+ARCHIVE_NAME="searchub_${VERSION}_${RID}.tar.gz"
+CHECKSUM_NAME="searchub_${VERSION}_${RID}.sha256"
 COMBINED_CHECKSUM_NAME="checksums_${VERSION}.txt"
 if [[ -n "$ASSET_DIR" ]]; then
     if [[ ! -d "$ASSET_DIR" ]]; then
@@ -330,7 +329,7 @@ fi
 # ---------------------------------------------------------------------------
 # Download
 # ---------------------------------------------------------------------------
-TMP_DIR="$(mktemp -d /tmp/grok-search-cli-install.XXXXXX)"
+TMP_DIR="$(mktemp -d /tmp/searchub-install.XXXXXX)"
 cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT
 DOWNLOADED_CHECKSUM_PATH="${TMP_DIR}/${CHECKSUM_NAME}"
@@ -384,17 +383,17 @@ echo "Checksum verified using ${CHECKSUM_SOURCE_LABEL}."
 # ---------------------------------------------------------------------------
 echo "Extracting..."
 tar xzf "${TMP_DIR}/${ARCHIVE_NAME}" -C "$TMP_DIR"
-# The archive contains a single binary named "grok-search-cli"
-BINARY="${TMP_DIR}/grok-search-cli"
+# The archive contains a single binary named "searchub"
+BINARY="${TMP_DIR}/searchub"
 if [[ ! -f "$BINARY" ]]; then
-    echo "error: binary 'grok-search-cli' not found in archive" >&2
+    echo "error: binary 'searchub' not found in archive" >&2
     exit 1
 fi
 chmod +x "$BINARY"
-cp "$BINARY" "${INSTALL_DIR}/grok-search-cli"
+cp "$BINARY" "${INSTALL_DIR}/searchub"
 
 echo ""
-echo "grok-search-cli ${VERSION} installed to: ${INSTALL_DIR}"
+echo "searchub ${VERSION} installed to: ${INSTALL_DIR}"
 
 # ---------------------------------------------------------------------------
 # PATH configuration
@@ -406,12 +405,20 @@ add_to_path "$INSTALL_DIR"
 # ---------------------------------------------------------------------------
 echo ""
 echo "=== Next Steps: Credential Setup ==="
-echo "grok-search-cli does NOT collect API keys during installation."
-echo "To set up your xAI API key, run the following command after installation:"
+echo "searchub does NOT collect API keys during installation."
+echo "To set up API keys, run the following command after installation:"
 echo ""
-echo "  grok-search-cli auth login"
+echo "  searchub auth login --provider <id>"
 echo ""
-echo "You can also configure credentials via the XAI_API_KEY environment variable"
-echo "or a .env file in your working directory."
+echo "Available providers: grok, gemini, exa, tavily, bocha"
+echo ""
+echo "Credentials are stored in a platform-specific config.json:"
+echo "  macOS:   ~/Library/Application Support/searchub/config.json"
+echo "  Linux:   ~/.config/searchub/config.json"
+echo "  Windows: %APPDATA%\\searchub\\config.json"
+echo ""
+echo "Alternatively, place a config.json in your project directory"
+echo "(see https://github.com/marble810/searchub-cli/blob/main/config.example.json)"
+echo "or set the provider's environment variable (e.g., GEMINI_API_KEY)."
 echo ""
 echo "Installation complete!"

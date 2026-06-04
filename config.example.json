@@ -1,0 +1,29 @@
+{
+  "providers": {
+    "grok": {
+      "api_key": ""
+    },
+    "grok-web": {
+      "api_key": ""
+    },
+    "grok-x": {
+      "api_key": ""
+    },
+    "gemini": {
+      "api_key": ""
+    },
+    "exa": {
+      "api_key": ""
+    },
+    "tavily": {
+      "api_key": ""
+    },
+    "bocha": {
+      "api_key": ""
+    },
+    "bocha-ai": {
+      "enabled": true,
+      "api_key": ""
+    }
+  }
+}

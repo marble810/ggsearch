@@ -1,29 +1,29 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Install or upgrade grok-search-cli from GitHub Release assets into a
+    Install or upgrade searchub from GitHub Release assets into a
     user-scoped location.  No credentials or secrets are collected during
     installation.
 
 .DESCRIPTION
     Downloads a specified version (or the latest stable release) of the
-    grok-search-cli binary for the current Windows platform, verifies its
-    SHA-256 checksum, and places it under $LocalAppData\grok-search-cli\bin.
+    searchub binary for the current Windows platform, verifies its
+    SHA-256 checksum, and places it under $LocalAppData\searchub\bin.
 
     After installation, set up credentials by running:
-        grok-search-cli auth login
+        searchub auth login
 
 .PARAMETER Version
     The semantic version to install, including the leading "v" (e.g., "v1.0.0").
     If omitted, the latest stable release is fetched from GitHub.
 
 .PARAMETER InstallDir
-    The directory where grok-search-cli should be installed.
-    Default: $env:LOCALAPPDATA\grok-search-cli\bin
+    The directory where searchub should be installed.
+    Default: $env:LOCALAPPDATA\searchub\bin
 
 .PARAMETER Repo
     GitHub repository in "owner/repo" format.
-    Default: marble810/grok-search-cli
+    Default: marble810/searchub-cli
 
 .PARAMETER AssetDir
     Optional local directory containing release-like archives and checksum files.
@@ -37,17 +37,17 @@
     .\install.ps1 -Version v1.0.0
 
 .EXAMPLE
-    .\install.ps1 -Version v1.0.0 -InstallDir D:\tools\grok-search-cli
+    .\install.ps1 -Version v1.0.0 -InstallDir D:\tools\searchub
 
 .EXAMPLE
-    .\install.ps1 -Version v1.0.0 -AssetDir .\artifacts -InstallDir D:\tools\grok-search-cli
+    .\install.ps1 -Version v1.0.0 -AssetDir .\artifacts -InstallDir D:\tools\searchub
 #>
 
 [CmdletBinding()]
 param(
     [string]$Version,
     [string]$InstallDir,
-    [string]$Repo = "marble810/grok-search-cli",
+    [string]$Repo = "marble810/searchub-cli",
     [string]$AssetDir
 )
 
@@ -58,7 +58,7 @@ $ErrorActionPreference = "Stop"
 # ---------------------------------------------------------------------------
 
 function Get-TempDir {
-    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "grok-search-cli-install"
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "searchub-install"
     if (-not (Test-Path $tmp)) { New-Item -ItemType Directory -Path $tmp -Force | Out-Null }
     return $tmp
 }
@@ -66,8 +66,11 @@ function Get-TempDir {
 function Get-PlatformRid {
     $arch = $env:PROCESSOR_ARCHITECTURE
     if ($arch -eq "AMD64") { return "win-x64" }
-    if ($arch -eq "ARM64") { return "win-arm64" }
-    throw "Unsupported architecture: $arch. grok-search-cli supports AMD64 systems."
+    if ($arch -eq "ARM64") {
+        Write-Warning "win-arm64 is not a supported build target yet; falling back to win-x64 — the binary may not run natively on this host."
+        return "win-x64"
+    }
+    throw "Unsupported architecture: $arch. searchub supports AMD64 (and ARM64 via x64 emulation)."
 }
 
 function Get-LatestVersion {
@@ -86,8 +89,8 @@ function Get-LatestVersion {
 function Get-DownloadUrls {
     param([string]$Repo, [string]$Version, [string]$Rid)
     $base = "https://github.com/$Repo/releases/download/$Version"
-    $archiveName = "grok-search-cli_${Version}_${Rid}.zip"
-    $checksumName = "grok-search-cli_${Version}_${Rid}.sha256"
+    $archiveName = "searchub_${Version}_${Rid}.zip"
+    $checksumName = "searchub_${Version}_${Rid}.sha256"
     $combinedChecksumName = "checksums_${Version}.txt"
     return @{
         Archive          = "$base/$archiveName"
@@ -104,8 +107,8 @@ function Get-LocalAssetPaths {
     }
 
     $resolvedDir = (Resolve-Path -LiteralPath $AssetDir).Path
-    $archiveName = "grok-search-cli_${Version}_${Rid}.zip"
-    $checksumName = "grok-search-cli_${Version}_${Rid}.sha256"
+    $archiveName = "searchub_${Version}_${Rid}.zip"
+    $checksumName = "searchub_${Version}_${Rid}.sha256"
     $combinedChecksumName = "checksums_${Version}.txt"
     $archivePath = Join-Path $resolvedDir $archiveName
     $checksumPath = Join-Path $resolvedDir $checksumName
@@ -129,7 +132,7 @@ function Get-LocalAssetPaths {
     }
 }
 
-function Get-BinaryName { return "grok-search-cli.exe" }
+function Get-BinaryName { return "searchub.exe" }
 
 function Invoke-DownloadWithRetry {
     param(
@@ -177,7 +180,7 @@ function Resolve-ExpectedHashFromChecksumFile {
     throw "Checksum entry for '$ArchiveName' not found in $ChecksumPath"
 }
 
-function Add-GrokToUserPath {
+function Add-SearchubToUserPath {
     param([string]$InstallDir)
 
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -197,14 +200,14 @@ function Add-GrokToUserPath {
     }
 
     [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
-    Write-Host "Added grok-search-cli to User PATH." -ForegroundColor Green
+    Write-Host "Added searchub to User PATH." -ForegroundColor Green
 }
 
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
-Write-Host "=== grok-search-cli Installer ===" -ForegroundColor Cyan
+Write-Host "=== searchub Installer ===" -ForegroundColor Cyan
 Write-Host ""
 
 # 1. Resolve version
@@ -222,7 +225,7 @@ else {
 
 # 2. Resolve install directory
 if (-not $InstallDir) {
-    $InstallDir = Join-Path $env:LOCALAPPDATA "grok-search-cli" "bin"
+    $InstallDir = Join-Path $env:LOCALAPPDATA "searchub" "bin"
 }
 Write-Host "Install target: $InstallDir" -ForegroundColor Green
 
@@ -246,9 +249,9 @@ else {
 
 # 5. Download
 $tmpDir = Get-TempDir
-$archiveName = "grok-search-cli_${Version}_${Rid}.zip"
+$archiveName = "searchub_${Version}_${Rid}.zip"
 $archivePath = Join-Path $tmpDir $archiveName
-$checksumPath = Join-Path $tmpDir "grok-search-cli_${Version}_${Rid}.sha256"
+$checksumPath = Join-Path $tmpDir "searchub_${Version}_${Rid}.sha256"
 $checksumSource = $null
 
 Write-Host ""
@@ -311,18 +314,26 @@ catch {
 
 # 8. Report and PATH configuration
 Write-Host ""
-Write-Host "grok-search-cli $Version installed to: $InstallDir" -ForegroundColor Cyan
-Add-GrokToUserPath -InstallDir $InstallDir
+Write-Host "searchub $Version installed to: $InstallDir" -ForegroundColor Cyan
+Add-SearchubToUserPath -InstallDir $InstallDir
 
 # 9. Credential setup handoff (no secrets collected during install)
 Write-Host ""
 Write-Host "=== Next Steps: Credential Setup ===" -ForegroundColor Cyan
-Write-Host "grok-search-cli does NOT collect API keys during installation." -ForegroundColor Yellow
-Write-Host "To set up your xAI API key, run the following command after installation:" -ForegroundColor Yellow
+Write-Host "searchub does NOT collect API keys during installation." -ForegroundColor Yellow
+Write-Host "To set up API keys, run the following command after installation:" -ForegroundColor Yellow
 Write-Host ""
-Write-Host "  grok-search-cli auth login" -ForegroundColor White
+Write-Host "  searchub auth login --provider <id>" -ForegroundColor White
 Write-Host ""
-Write-Host "You can also configure credentials via the XAI_API_KEY environment variable" -ForegroundColor Yellow
-Write-Host "or a .env file in your working directory." -ForegroundColor Yellow
+Write-Host "Available providers: grok, gemini, exa, tavily, bocha" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "Credentials are stored in a platform-specific config.json:" -ForegroundColor Yellow
+Write-Host "  Windows: %APPDATA%\searchub\config.json" -ForegroundColor Yellow
+Write-Host "  macOS:   ~/Library/Application Support/searchub/config.json" -ForegroundColor Yellow
+Write-Host "  Linux:   ~/.config/searchub/config.json" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "Alternatively, place a config.json in your project directory" -ForegroundColor Yellow
+Write-Host "(see https://github.com/marble810/searchub-cli/blob/main/config.example.json)" -ForegroundColor Yellow
+Write-Host "or set the provider's environment variable (e.g., GEMINI_API_KEY)." -ForegroundColor Yellow
 Write-Host ""
 Write-Host "Installation complete!" -ForegroundColor Cyan

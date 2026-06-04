@@ -21,20 +21,22 @@ if (-not $RuntimeId) {
 }
 
 if (-not $OutputDir) {
-    $OutputDir = Join-Path $PSScriptRoot "artifacts" "local-release"
+    $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
+    $OutputDir = Join-Path $repoRoot "artifacts" "local-release"
 }
 
-$projectPath = Join-Path $PSScriptRoot "src" "grok-search-cli" "grok-search-cli.csproj"
-$publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("grok-search-cli-local-package-" + [System.Guid]::NewGuid().ToString("n"))
-$binaryName = if ($RuntimeId.StartsWith("win")) { "grok-search-cli.exe" } else { "grok-search-cli" }
-$archiveName = if ($RuntimeId.StartsWith("win")) { "grok-search-cli_${Version}_${RuntimeId}.zip" } else { "grok-search-cli_${Version}_${RuntimeId}.tar.gz" }
-$checksumName = "grok-search-cli_${Version}_${RuntimeId}.sha256"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
+$projectPath = Join-Path $repoRoot "src" "searchub" "searchub.csproj"
+$publishDir = Join-Path ([System.IO.Path]::GetTempPath()) ("searchub-local-package-" + [System.Guid]::NewGuid().ToString("n"))
+$binaryName = if ($RuntimeId.StartsWith("win")) { "searchub.exe" } else { "searchub" }
+$archiveName = if ($RuntimeId.StartsWith("win")) { "searchub_${Version}_${RuntimeId}.zip" } else { "searchub_${Version}_${RuntimeId}.tar.gz" }
+$checksumName = "searchub_${Version}_${RuntimeId}.sha256"
 $combinedChecksumName = "checksums_${Version}.txt"
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
 try {
-    Write-Host "Publishing grok-search-cli for $RuntimeId ..."
+    Write-Host "Publishing searchub for $RuntimeId ..."
     & dotnet publish $projectPath --configuration Release --runtime $RuntimeId --self-contained -p:PublishAot=true -p:StripSymbols=true -p:DebugType=None -o $publishDir
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet publish failed for $RuntimeId"
