@@ -16,25 +16,67 @@
 
 set -euo pipefail
 
-download_with_retry() {
-    local url="$1"
-    local output_path="$2"
-    local description="$3"
-    local max_attempts="${4:-3}"
+# ---------------------------------------------------------------------------
+# Error handling — ensure stderr flushes before exit
+# ---------------------------------------------------------------------------
+on_error() {
+    local exit_code=$?
+    echo "" >&2
+    echo "error: install script failed at line ${1:-?} (exit code ${exit_code})" >&2
+    exit "$exit_code"
+}
+trap 'on_error $LINENO' ERR
+
+# ---------------------------------------------------------------------------
+# Download helpers
+# ---------------------------------------------------------------------------
+
+# Download from GitHub Releases with fresh-SAS-token retries.
+# GitHub release asset URLs redirect to Azure blob storage with short-lived SAS
+# tokens. Retrying the same URL after token expiry is useless, so we re-fetch
+# the GitHub API on every attempt to get a fresh redirect.
+download_github_asset_with_retry() {
+    local repo="$1"
+    local version="$2"
+    local asset_name="$3"
+    local output_path="$4"
+    local description="$5"
+    local max_attempts="${6:-3}"
     local attempt
 
     for ((attempt=1; attempt<=max_attempts; attempt++)); do
         rm -f "$output_path"
-        if curl -fsSL "$url" -o "$output_path"; then
+
+        # Re-request GitHub API on every attempt for a fresh SAS token
+        local release_json download_url
+        release_json="$(curl -fsSL "https://api.github.com/repos/${repo}/releases/tags/${version}")" || {
+            if [[ "$attempt" -eq "$max_attempts" ]]; then
+                echo "error: failed to fetch release info for ${repo} ${version} after ${max_attempts} attempts" >&2
+                return 1
+            fi
+            echo "warning: GitHub API request failed on attempt ${attempt}/${max_attempts}. Retrying..." >&2
+            continue
+        }
+
+        # Extract browser_download_url for the matching asset name.
+        # Uses grep -F for literal match (asset names may contain regex chars).
+        download_url="$(echo "$release_json" | grep -F "${asset_name}" -A 30 | grep '"browser_download_url"' | head -1 | sed 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/')"
+
+        if [[ -z "$download_url" ]]; then
+            echo "error: asset '${asset_name}' not found in release ${version}" >&2
+            return 1
+        fi
+
+        if curl -fsSL -o "$output_path" "$download_url"; then
             return 0
         fi
 
         if [[ "$attempt" -eq "$max_attempts" ]]; then
-            echo "error: failed to download ${description} from ${url} after ${max_attempts} attempts" >&2
+            echo "error: failed to download ${description} after ${max_attempts} attempts" >&2
             return 1
         fi
 
-        echo "warning: download attempt ${attempt}/${max_attempts} failed for ${description} from ${url}. Retrying..." >&2
+        echo "warning: download attempt ${attempt}/${max_attempts} failed for ${description}. Retrying with fresh URL..." >&2
     done
 }
 
@@ -179,6 +221,7 @@ REPO="marble810/searchub-cli"
 VERSION=""
 INSTALL_DIR=""
 ASSET_DIR=""
+KEEP_TMP=""
 
 # ---------------------------------------------------------------------------
 # Parse arguments
@@ -197,8 +240,12 @@ while [[ $# -gt 0 ]]; do
             ASSET_DIR="$2"
             shift 2
             ;;
+        --keep-tmp)
+            KEEP_TMP="1"
+            shift
+            ;;
         --help|-h)
-            echo "Usage: $0 [--version <tag>] [--dir <path>] [--asset-dir <path>]"
+            echo "Usage: $0 [--version <tag>] [--dir <path>] [--asset-dir <path>] [--keep-tmp]"
             echo ""
             echo "  --version <tag>   Install a specific release (e.g., v1.0.0)."
             echo "                    Defaults to the latest stable release."
@@ -207,11 +254,12 @@ while [[ $# -gt 0 ]]; do
             echo "  --asset-dir <path>"
             echo "                    Local directory with release-like archive and checksum files."
             echo "                    Requires --version and skips GitHub downloads."
+            echo "  --keep-tmp        Keep temporary download directory for debugging."
             exit 0
             ;;
         *)
             echo "error: unknown argument '$1'" >&2
-            echo "Usage: $0 [--version <tag>] [--dir <path>] [--asset-dir <path>]" >&2
+            echo "Usage: $0 [--version <tag>] [--dir <path>] [--asset-dir <path>] [--keep-tmp]" >&2
             exit 1
             ;;
     esac
@@ -333,10 +381,6 @@ if [[ -n "$ASSET_DIR" ]]; then
 
     echo "Asset source: local directory ${ASSET_DIR}"
 else
-    BASE_URL="https://github.com/${REPO}/releases/download/${VERSION}"
-    ARCHIVE_URL="${BASE_URL}/${ARCHIVE_NAME}"
-    CHECKSUM_URL="${BASE_URL}/${CHECKSUM_NAME}"
-    COMBINED_CHECKSUM_URL="${BASE_URL}/${COMBINED_CHECKSUM_NAME}"
     echo "Asset source: GitHub Releases (${REPO})"
 fi
 
@@ -344,7 +388,13 @@ fi
 # Download
 # ---------------------------------------------------------------------------
 TMP_DIR="$(mktemp -d /tmp/searchub-install.XXXXXX)"
-cleanup() { rm -rf "$TMP_DIR"; }
+cleanup() {
+    if [[ -n "${KEEP_TMP:-}" ]]; then
+        echo "Keeping temporary files at: ${TMP_DIR}" >&2
+    else
+        rm -rf "$TMP_DIR"
+    fi
+}
 trap cleanup EXIT
 DOWNLOADED_CHECKSUM_PATH="${TMP_DIR}/${CHECKSUM_NAME}"
 CHECKSUM_SOURCE_LABEL=""
@@ -365,14 +415,14 @@ if [[ -n "$ASSET_DIR" ]]; then
     fi
 else
     echo "Downloading archive..."
-    download_with_retry "$ARCHIVE_URL" "${TMP_DIR}/${ARCHIVE_NAME}" "archive"
+    download_github_asset_with_retry "$REPO" "$VERSION" "$ARCHIVE_NAME" "${TMP_DIR}/${ARCHIVE_NAME}" "archive"
 
     echo "Downloading checksum..."
-    if download_with_retry "$CHECKSUM_URL" "$DOWNLOADED_CHECKSUM_PATH" "checksum"; then
+    if download_github_asset_with_retry "$REPO" "$VERSION" "$CHECKSUM_NAME" "$DOWNLOADED_CHECKSUM_PATH" "checksum"; then
         CHECKSUM_SOURCE_LABEL="direct checksum"
     else
         echo "warning: direct checksum download failed. Falling back to combined checksum manifest..." >&2
-        download_with_retry "$COMBINED_CHECKSUM_URL" "$DOWNLOADED_CHECKSUM_PATH" "combined checksum manifest"
+        download_github_asset_with_retry "$REPO" "$VERSION" "$COMBINED_CHECKSUM_NAME" "$DOWNLOADED_CHECKSUM_PATH" "combined checksum manifest"
         CHECKSUM_SOURCE_LABEL="combined checksum manifest"
     fi
 fi
@@ -404,7 +454,8 @@ if [[ ! -f "$BINARY" ]]; then
     exit 1
 fi
 chmod +x "$BINARY"
-cp "$BINARY" "${INSTALL_DIR}/searchub"
+cp "$BINARY" "${INSTALL_DIR}/searchub.new"
+mv "${INSTALL_DIR}/searchub.new" "${INSTALL_DIR}/searchub"
 
 echo ""
 echo "searchub ${VERSION} installed to: ${INSTALL_DIR}"
